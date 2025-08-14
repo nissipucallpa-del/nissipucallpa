@@ -1,0 +1,464 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Memoria: Vida y Obras de César Vallejo</title>
+<meta name="description" content="Juego de memoria educativo sobre la vida y las obras de César Vallejo. Incluye imágenes, ilustraciones, audio narrado, puntaje y ranking local. Funciona sin internet (archivo único).">
+<style>
+  :root{
+    --bg:#0b1220;
+    --card:#111a2e;
+    --ink:#e6eaf2;
+    --muted:#9fb0d3;
+    --accent:#5ee0a0;
+    --accent2:#6ea8fe;
+    --danger:#ff6b6b;
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%}
+  body{
+    margin:0;
+    font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, "Noto Sans", "Liberation Sans", "Apple Color Emoji","Segoe UI Emoji","Segoe UI Symbol";
+    color:var(--ink);
+    background: radial-gradient(1200px 600px at 20% -10%, #1a2540 0%, #0b1220 60%) no-repeat, var(--bg);
+  }
+  header{
+    padding:18px 16px 8px;
+    display:grid;
+    grid-template-columns: 1fr auto;
+    gap:12px;
+    align-items:center;
+  }
+  .title{
+    display:flex; align-items:center; gap:12px;
+  }
+  .title .badge{
+    padding:6px 10px; border:1px solid #2a3a63; border-radius:12px; font-size:12px; color:var(--muted);
+  }
+  h1{margin:0; font-size: clamp(20px, 2.8vw, 32px); letter-spacing:.2px}
+  .controls{display:flex; gap:8px; flex-wrap:wrap; justify-content:flex-end}
+  button, .btn{
+    border:0; border-radius:14px; padding:10px 14px; font-weight:600; cursor:pointer;
+    background:linear-gradient(180deg, #1d2a48, #132039); color:white; box-shadow: 0 8px 18px rgba(0,0,0,.25);
+    transition: transform .05s ease, filter .2s ease;
+  }
+  button:active{ transform: translateY(1px) }
+  .btn-ghost{ background:transparent; border:1px solid #2a3a63; color:var(--muted) }
+  .btn-accent{ background:linear-gradient(180deg, #27c58a, #159b6c) }
+  .btn-share{ background:linear-gradient(180deg, #6ea8fe, #557adf) }
+  .stats{
+    display:flex; gap:16px; align-items:center; padding:0 16px 14px; color:var(--muted); font-size:14px; flex-wrap:wrap
+  }
+  .stats .pill{ border:1px solid #2a3a63; padding:6px 10px; border-radius:999px }
+  .grid{
+    width: min(1100px, 96vw); margin: 10px auto 20px;
+    display:grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap:14px;
+  }
+  @media (min-width:1024px){
+    .grid{grid-template-columns: repeat(6, 1fr)}
+  }
+  .card{
+    position:relative;
+    aspect-ratio: 3/4;
+    perspective:1000px;
+  }
+  .inner{
+    position:absolute; inset:0;
+    transform-style: preserve-3d;
+    transition: transform .5s ease;
+    border-radius:18px;
+  }
+  .card.matched .inner{ filter: saturate(1.2) brightness(1.15) }
+  .face{
+    position:absolute; inset:0; backface-visibility:hidden;
+    background: linear-gradient(180deg, #15213a, #0f1a30);
+    border:1px solid #2a3a63; border-radius:18px; overflow:hidden;
+    display:flex; flex-direction:column; align-items:center; justify-content:center; padding:10px;
+  }
+  .back{ transform: rotateY(180deg); }
+  .card.flipped .inner{ transform: rotateY(180deg) }
+  .illus{
+    width:80%; max-height:60%; display:block; margin:6px auto 8px;
+  }
+  .caption{ font-size: clamp(12px, 1.8vw, 14px); color:#cbd6ee; text-align:center }
+  .front .mark{
+    width:64%; aspect-ratio:1/1; border-radius:16px; display:grid; place-items:center;
+    background: radial-gradient(60% 60% at 30% 30%, #1f2b4b, #0f1a30);
+    border:1px dashed #30406a; color:var(--muted);
+    font-weight:700; letter-spacing:.5px;
+  }
+  footer{
+    width:min(1100px, 96vw); margin: 6px auto 40px; color:#b8c7ea; font-size:13px;
+  }
+  .leader{
+    display:grid; gap:8px; grid-template-columns: 1fr;
+    background: #0d172d; border:1px solid #26375f; border-radius:16px; padding:12px;
+  }
+  .leader h3{ margin:0 0 8px 0; font-size:16px }
+  .table{ width:100%; border-collapse: collapse; }
+  .table th, .table td{ border-bottom:1px dashed #29406d; padding:6px 8px; text-align:left; font-size:13px }
+  .muted{ color:var(--muted) }
+  .toast{
+    position:fixed; right:12px; bottom:12px; background:#0e1a31; border:1px solid #29406d; color:#dbe6ff;
+    padding:10px 12px; border-radius:12px; box-shadow:0 10px 30px rgba(0,0,0,.35); display:none
+  }
+</style>
+</head>
+<body>
+  <header>
+    <div class="title">
+      <div class="badge">Juego de Memoria</div>
+      <h1>Vida y Obras de César Vallejo</h1>
+    </div>
+    <div class="controls">
+      <button class="btn-ghost" id="howtoBtn">¿Cómo jugar?</button>
+      <button class="btn-share" id="shareBtn">Compartir URL</button>
+      <button class="btn-accent" id="newGameBtn">Nuevo juego</button>
+    </div>
+  </header>
+  <div class="stats">
+    <div class="pill">⏱️ Tiempo: <span id="time">00:00</span></div>
+    <div class="pill">🧮 Intentos: <span id="moves">0</span></div>
+    <div class="pill">✅ Aciertos: <span id="matches">0</span>/8</div>
+    <div class="pill">🎯 Mejor tiempo: <span id="bestTime">—</span></div>
+  </div>
+  <main class="grid" id="grid" aria-label="Tablero de cartas de memoria"></main>
+  <footer>
+    <div class="leader">
+      <h3>🏆 Ranking local (mejores tiempos)</h3>
+      <table class="table" id="rankTable">
+        <thead><tr><th>#</th><th>Jugador</th><th>Tiempo</th><th>Intentos</th><th>Fecha</th></tr></thead>
+        <tbody></tbody>
+      </table>
+      <div class="muted">Los datos se guardan <strong>solo en este dispositivo</strong> mediante almacenamiento local (offline).</div>
+    </div>
+    <p class="muted" style="margin-top:16px">
+      Contenido educativo breve incluido en cada carta. Imágenes y portadas en SVG incrustadas para funcionar sin internet.
+      La narración se realiza mediante <em>síntesis de voz del navegador</em> con voz masculina si está disponible.
+    </p>
+  </footer>
+  <div class="toast" id="toast"></div>
+
+<script>
+/* =============== DATOS EDUCATIVOS =============== */
+const CARDS = [
+  {
+    id:"vallejo",
+    title:"César Vallejo (1892–1938)",
+    speak:"César Vallejo, poeta peruano universal, nació en mil ochocientos noventa y dos en Santiago de Chuco y falleció en mil novecientos treinta y ocho en París.",
+    caption:"Poeta peruano universal. Nació en Santiago de Chuco (1892) y murió en París (1938).",
+    svg:`<svg class="illus" viewBox="0 0 200 220" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Retrato estilizado de César Vallejo">
+        <defs>
+          <linearGradient id="g1" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stop-color="#354a7a"/><stop offset="1" stop-color="#192749"/>
+          </linearGradient>
+        </defs>
+        <rect x="0" y="0" width="200" height="220" fill="url(#g1)"/>
+        <circle cx="100" cy="90" r="48" fill="#d6dfee"/>
+        <rect x="60" y="145" width="80" height="40" rx="8" fill="#e9eef8"/>
+        <path d="M70 95 q30 20 60 0" stroke="#222" stroke-width="5" fill="none"/>
+        <circle cx="80" cy="88" r="6" fill="#222"/>
+        <circle cx="120" cy="88" r="6" fill="#222"/>
+        <path d="M90 108 h20" stroke="#222" stroke-width="4"/>
+        <rect x="88" y="160" width="24" height="24" rx="4" fill="#222"/>
+        <path d="M55 65 q45 -40 90 0" stroke="#222" stroke-width="8" fill="none"/>
+      </svg>`
+  },
+  {
+    id:"heraldos",
+    title:"Los heraldos negros (1919)",
+    speak:"Los heraldos negros, publicado en mil novecientos diecinueve, marca la irrupción de una voz poética dolorida y profunda.",
+    caption:"Debut poético. Tono elegíaco y existencial (1919).",
+    svg:`<svg class="illus" viewBox="0 0 200 220" xmlns="http://www.w3.org/2000/svg" aria-label="Portada estilizada de Los heraldos negros">
+      <rect width="200" height="220" fill="#1e2a4a"/>
+      <rect x="18" y="16" width="164" height="188" rx="12" fill="#0f1a30" stroke="#3a4e86"/>
+      <text x="100" y="70" text-anchor="middle" font-size="18" fill="#e6eaf2" font-weight="700">LOS</text>
+      <text x="100" y="95" text-anchor="middle" font-size="18" fill="#e6eaf2" font-weight="700">HERALDOS</text>
+      <text x="100" y="120" text-anchor="middle" font-size="18" fill="#e6eaf2" font-weight="700">NEGROS</text>
+      <circle cx="100" cy="165" r="28" fill="#2a375e"/>
+      <path d="M80 160 q20 20 40 0" stroke="#e6eaf2" fill="none"/>
+    </svg>`
+  },
+  {
+    id:"trilce",
+    title:"Trilce (1922)",
+    speak:"Trilce, de mil novecientos veintidós, rompe el lenguaje poético con audacia vanguardista.",
+    caption:"Libro vanguardista y experimental (1922).",
+    svg:`<svg class="illus" viewBox="0 0 200 220" xmlns="http://www.w3.org/2000/svg" aria-label="Portada estilizada de Trilce">
+      <rect width="200" height="220" fill="#18223e"/>
+      <g transform="translate(20,20)">
+        <rect width="160" height="180" rx="12" fill="#0e1730" stroke="#4a67c8"/>
+        <g font-weight="700" fill="#c7d7ff" font-size="22">
+          <text x="26" y="60">TRI</text>
+          <text x="26" y="90">LCE</text>
+        </g>
+        <rect x="90" y="120" width="50" height="12" fill="#6ea8fe"/>
+        <rect x="90" y="140" width="30" height="12" fill="#5ee0a0"/>
+      </g>
+    </svg>`
+  },
+  {
+    id:"espana",
+    title:"España, aparta de mí este cáliz (1937)",
+    speak:"España, aparta de mí este cáliz, escrito durante la Guerra Civil Española, expresa solidaridad y esperanza.",
+    caption:"Poesía de compromiso con la República Española (1937).",
+    svg:`<svg class="illus" viewBox="0 0 200 220" xmlns="http://www.w3.org/2000/svg" aria-label="Portada estilizada de España, aparta de mí este cáliz">
+      <rect width="200" height="220" fill="#1a223c"/>
+      <rect x="16" y="18" width="168" height="184" rx="12" fill="#0d162e" stroke="#5a6ea8"/>
+      <path d="M40 160 h120" stroke="#e7b85a" stroke-width="10"/>
+      <path d="M40 150 h120" stroke="#b34040" stroke-width="10"/>
+      <path d="M40 170 h120" stroke="#5e72b8" stroke-width="10"/>
+      <text x="100" y="70" text-anchor="middle" font-size="14" fill="#e6eaf2">ESPAÑA,</text>
+      <text x="100" y="90" text-anchor="middle" font-size="14" fill="#e6eaf2">APARTA DE MÍ</text>
+      <text x="100" y="110" text-anchor="middle" font-size="14" fill="#e6eaf2">ESTE CÁLIZ</text>
+    </svg>`
+  },
+  {
+    id:"humanos",
+    title:"Poemas humanos (póstumo, 1939)",
+    speak:"Poemas humanos, publicado póstumamente en mil novecientos treinta y nueve, reúne versos de madurez y dolor humano.",
+    caption:"Libro póstumo de madurez poética (1939).",
+    svg:`<svg class="illus" viewBox="0 0 200 220" xmlns="http://www.w3.org/2000/svg" aria-label="Portada estilizada de Poemas humanos">
+      <rect width="200" height="220" fill="#17203a"/>
+      <rect x="20" y="20" width="160" height="180" rx="12" fill="#0c1429" stroke="#4d7aa6"/>
+      <g fill="#d4e1fb" font-size="16" font-weight="700" text-anchor="middle">
+        <text x="100" y="90">POEMAS</text>
+        <text x="100" y="112">HUMANOS</text>
+      </g>
+      <circle cx="100" cy="160" r="26" fill="#274869"/>
+      <rect x="88" y="148" width="24" height="24" fill="#d4e1fb" rx="4"/>
+    </svg>`
+  },
+  {
+    id:"prosa",
+    title:"Poemas en prosa (1915–1918)",
+    speak:"Poemas en prosa abordan experiencias íntimas y sensibilidad moderna en los años previos a su primer libro.",
+    caption:"Textos breves de juventud (1915–1918).",
+    svg:`<svg class="illus" viewBox="0 0 200 220" xmlns="http://www.w3.org/2000/svg" aria-label="Portada estilizada de Poemas en prosa">
+      <rect width="200" height="220" fill="#141e36"/>
+      <rect x="18" y="18" width="164" height="184" rx="12" fill="#0a1226" stroke="#3f5e9e"/>
+      <rect x="44" y="64" width="112" height="14" fill="#6ea8fe"/>
+      <rect x="44" y="86" width="56" height="14" fill="#5ee0a0"/>
+      <rect x="44" y="108" width="92" height="14" fill="#6ea8fe"/>
+    </svg>`
+  },
+  {
+    id:"nace",
+    title:"Nacimiento (1892)",
+    speak:"Vallejo nació el 16 de marzo de mil ochocientos noventa y dos en Santiago de Chuco, Perú.",
+    caption:"Nace en Santiago de Chuco, 16 de marzo de 1892.",
+    svg:`<svg class="illus" viewBox="0 0 200 220" xmlns="http://www.w3.org/2000/svg" aria-label="Nacimiento de César Vallejo">
+      <rect width="200" height="220" fill="#12203b"/>
+      <g transform="translate(20,30)">
+        <circle cx="80" cy="60" r="40" fill="#e6eaf2"/>
+        <path d="M40 130 q40 -40 80 0" stroke="#6ea8fe" stroke-width="10" fill="none"/>
+        <text x="80" y="160" text-anchor="middle" font-size="14" fill="#c7d7ff">1892</text>
+      </g>
+    </svg>`
+  },
+  {
+    id:"paris",
+    title:"Viaje a París (1923)",
+    speak:"En mil novecientos veintitrés viaja a París, donde residirá gran parte de su vida creativa.",
+    caption:"Parte a París en 1923; allí desarrolla gran parte de su obra.",
+    svg:`<svg class="illus" viewBox="0 0 200 220" xmlns="http://www.w3.org/2000/svg" aria-label="Viaje a París">
+      <rect width="200" height="220" fill="#101a33"/>
+      <path d="M30 170 h140" stroke="#2e4a86" stroke-width="8"/>
+      <polygon points="60,150 140,150 150,160 50,160" fill="#c7d7ff"/>
+      <polygon points="110,120 150,140 110,140" fill="#6ea8fe"/>
+      <rect x="80" y="130" width="40" height="20" fill="#e6eaf2"/>
+      <text x="100" y="80" text-anchor="middle" font-size="14" fill="#c7d7ff">París, 1923</text>
+    </svg>`
+  }
+];
+
+/* Duplicamos para pares */
+const PAIRS = [...CARDS, ...CARDS].map((c, i)=> ({...c, uid:c.id+"_"+(i%CARDS.length)+"_"+i}));
+
+let first=null, second=null, lock=false, matches=0, moves=0, startTime=null, timerId=null;
+
+/* =============== UTILIDADES =============== */
+function shuffle(arr){
+  for(let i=arr.length-1;i>0;i--){
+    const j=Math.floor(Math.random()*(i+1));
+    [arr[i], arr[j]]=[arr[j], arr[i]];
+  }
+  return arr;
+}
+function formatTime(ms){
+  const s = Math.floor(ms/1000);
+  const mm = String(Math.floor(s/60)).padStart(2,"0");
+  const ss = String(s%60).padStart(2,"0");
+  return mm+":"+ss;
+}
+function toast(msg){
+  const t = document.getElementById("toast");
+  t.textContent = msg;
+  t.style.display = "block";
+  setTimeout(()=> t.style.display="none", 2500);
+}
+
+/* =============== VOZ (Narración) =============== */
+let voice=null;
+function pickMaleVoice(){
+  const vs = window.speechSynthesis?.getVoices?.() || [];
+  // buscar etiquetas que sugieran voz masculina/español
+  const preferred = vs.find(v=> /es|spa/i.test(v.lang) && /male|hombre|enrique|jorge|miguel|diego/i.test(v.name)) ||
+                    vs.find(v=> /es|spa/i.test(v.lang));
+  return preferred || vs.find(v=> /male/i.test(v.name)) || vs[0] || null;
+}
+function speak(text){
+  if(!('speechSynthesis' in window)) return;
+  if(!voice){ voice = pickMaleVoice(); }
+  const u = new SpeechSynthesisUtterance(text);
+  if(voice) u.voice = voice;
+  u.rate = 1; u.pitch = 0.9; u.volume = 1;
+  window.speechSynthesis.cancel();
+  window.speechSynthesis.speak(u);
+}
+
+/* =============== RENDER =============== */
+function makeCard(c){
+  const el = document.createElement("button");
+  el.className = "card";
+  el.setAttribute("data-id", c.id);
+  el.setAttribute("aria-label", c.title);
+  el.innerHTML = `
+    <div class="inner">
+      <div class="face front" aria-hidden="true">
+        <div class="mark">VOLTEA</div>
+      </div>
+      <div class="face back">
+        ${c.svg}
+        <div class="caption">${c.title}<br><small>${c.caption}</small></div>
+      </div>
+    </div>
+  `;
+  el.addEventListener("click", ()=> onFlip(el, c));
+  return el;
+}
+function setup(){
+  const grid = document.getElementById("grid");
+  grid.innerHTML = "";
+  const deck = shuffle(PAIRS.slice());
+  deck.forEach(c=> grid.appendChild(makeCard(c)));
+  first=second=null; lock=false; matches=0; moves=0;
+  updateStats();
+  resetTimer();
+}
+function onFlip(el, c){
+  if(lock || el.classList.contains("flipped") || el.classList.contains("matched")) return;
+  el.classList.add("flipped");
+  speak(c.speak);
+  if(!startTime){ startTimer(); }
+  if(!first){ first = {el, id:c.id}; return; }
+  second = {el, id:c.id}; moves++; updateStats();
+  if(first.id === second.id){
+    // acierto
+    setTimeout(()=>{
+      first.el.classList.add("matched");
+      second.el.classList.add("matched");
+      matches++; updateStats();
+      first=second=null;
+      if(matches === CARDS.length){
+        endGame();
+      }
+    }, 400);
+  } else {
+    // error
+    lock = true;
+    setTimeout(()=>{
+      first.el.classList.remove("flipped");
+      second.el.classList.remove("flipped");
+      first=second=null; lock=false;
+    }, 700);
+  }
+}
+function updateStats(){
+  document.getElementById("moves").textContent = moves;
+  document.getElementById("matches").textContent = matches;
+}
+function resetTimer(){
+  if(timerId) clearInterval(timerId);
+  startTime = null;
+  document.getElementById("time").textContent = "00:00";
+}
+function startTimer(){
+  startTime = performance.now();
+  timerId = setInterval(()=>{
+    document.getElementById("time").textContent = formatTime(performance.now()-startTime);
+  }, 200);
+}
+
+/* =============== RANKING LOCAL =============== */
+const RANK_KEY="vallejo_memoria_rank_v1";
+function getRank(){
+  try{ return JSON.parse(localStorage.getItem(RANK_KEY) || "[]"); }catch(_){ return []; }
+}
+function saveRank(name, timeMs, moves){
+  const entry = {name, timeMs, moves, date: new Date().toISOString()};
+  const arr = getRank();
+  arr.push(entry);
+  arr.sort((a,b)=> a.timeMs-b.timeMs || a.moves-b.moves);
+  const top = arr.slice(0, 10);
+  localStorage.setItem(RANK_KEY, JSON.stringify(top));
+  return top;
+}
+function renderRank(){
+  const tbody = document.querySelector("#rankTable tbody");
+  tbody.innerHTML = "";
+  const arr = getRank();
+  arr.forEach((e,i)=>{
+    const tr = document.createElement("tr");
+    const d = new Date(e.date);
+    tr.innerHTML = `<td>${i+1}</td><td>${e.name||"Jugador"}</td><td>${formatTime(e.timeMs)}</td><td>${e.moves}</td><td>${d.toLocaleDateString()}</td>`;
+    tbody.appendChild(tr);
+  });
+}
+function endGame(){
+  if(timerId) clearInterval(timerId);
+  const elapsed = performance.now()-startTime;
+  document.getElementById("bestTime").textContent = formatTime(getRank()[0]?.timeMs || elapsed);
+  const name = prompt("🎉 ¡Completaste el juego!\nIngresa tu nombre para el ranking:", "Jugador");
+  const top = saveRank(name || "Jugador", elapsed, moves);
+  renderRank();
+  toast(`Tiempo: ${formatTime(elapsed)} • Intentos: ${moves}. ¡Tu resultado fue guardado!`);
+}
+
+/* =============== UI EXTRAS =============== */
+document.getElementById("newGameBtn").addEventListener("click", ()=>{
+  setup(); toast("Nuevo juego listo. ¡Éxitos!");
+});
+document.getElementById("howtoBtn").addEventListener("click", ()=>{
+  alert("Empareja las 8 parejas de cartas sobre César Vallejo.\n• Haz clic para voltear y escuchar la narración.\n• Se registra tu tiempo e intentos.\n• Al terminar, guarda tu nombre en el ranking local.\n• Puedes compartir esta misma URL con tu grupo.");
+});
+document.getElementById("shareBtn").addEventListener("click", async ()=>{
+  const url = location.href;
+  try{
+    if(navigator.share){
+      await navigator.share({title: document.title, text:"Juego de Memoria de César Vallejo", url});
+    }else{
+      await navigator.clipboard.writeText(url);
+      toast("URL copiada al portapapeles");
+    }
+  }catch(_){ toast("No se pudo compartir. Copia la URL manualmente."); }
+});
+
+/* Mostrar mejor tiempo inicial */
+(function initBest(){
+  const r = getRank();
+  if(r.length) document.getElementById("bestTime").textContent = formatTime(r[0].timeMs);
+})();
+
+/* Inicializar voces (algunos navegadores cargan asincrónicamente) */
+window.speechSynthesis?.addEventListener?.("voiceschanged", ()=> { voice = pickMaleVoice(); });
+
+/* GO */
+setup();
+renderRank();
+</script>
+</body>
+</html>
